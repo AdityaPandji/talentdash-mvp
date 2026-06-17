@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Level {
+  L3
+  L4
+  L5
+  L6
+  SDE_I
+  SDE_II
+  SDE_III
+  STAFF
+  PRINCIPAL
+  IC4
+  IC5
+}
+
+enum Currency {
+  INR
+  USD
+  GBP
+  EUR
+}
+
+enum Source {
+  CONTRIBUTOR
+  SCRAPED
+  AI_INFERRED
+}
+
+model Company {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  normalized_name String   @unique
+  industry        String
+  headquarters    String
+  founded_year    Int?
+  headcount_range String
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  salaries Salary[]
+
+  @@index([slug])
+}
+
+model Salary {
+  id                 String   @id @default(cuid())
+  company_id         String
+  role               String
+  level              Level
+  location           String
+  currency           Currency
+  experience_years   Float
+  base_salary        Int
+  bonus              Int
+  stock              Int
+  total_compensation Int
+  source             Source
+  confidence_score   Float
+  is_verified        Boolean  @default(false)
+  submitted_at       DateTime @default(now())
+
+  company Company @relation(fields: [company_id], references: [id], onDelete: Cascade)
+
+  @@index([company_id, level, location])
+  @@index([total_compensation])
+  @@index([submitted_at])
+  @@index([location, level])
+}
